@@ -1,0 +1,81 @@
+# ![Homunculus. Mostly supervised.](.github/assets/banner.svg)
+
+*Homunculus*, "little man": the small person whom alchemists hoped to grow in a
+flask. This one lives in a single Python file. Give him instructions, two tools
+and a folder, and he works until he has an answer or runs out of turns. He writes
+down everything he does. He does not leave the flask.
+
+There is no framework inside, only a loop: ask the model, run the tools it asks
+for, return the results, and repeat. He runs an agent. He does not judge one.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and a Claude API key. **A run costs
+money.** The agent edits files in place, so give him a copy of the example:
+
+```sh
+cp .env.example .env              # then put your key in .env
+cp -R example workspace
+uv run --env-file .env homunculus.py agents/proofreader.md "Do the task in TASK.md" --workspace workspace
+```
+
+Keep the key in `.env` rather than exporting it: Claude Code can pick up an
+exported key too, and would then use it instead of your subscription.
+
+`--model` and `--max-turns` override the agent file. Without either, the model is
+Claude Opus 5.6 and the limit is 10 turns. Claude Opus 5.6 needs 30-day data
+retention.
+
+The tests are free. They need no key, and no network once uv has installed the
+packages:
+
+```sh
+uv run -m unittest discover tests
+```
+
+## The agent file
+
+A Markdown file: the frontmatter holds the settings, the rest is the system
+prompt. Files for Claude Code and for GitHub Copilot both work.
+
+| The file lists | The agent gets |
+|---|---|
+| `Read`, `read`, `read/readFile` | `read_file` |
+| `Edit`, `MultiEdit`, `edit`, `edit/editFiles` | `edit_file` |
+| `*` | both |
+| anything else | nothing, and you are told |
+
+- No `tools` line means no tools. Claude Code and Copilot would give all of them.
+- `Write` is not supported, because `edit_file` cannot create or overwrite a file.
+  Nor is an entry with a limit, such as `Read(docs/**)`.
+- `model`, `maxTurns` and `disallowedTools` work too. Other settings are ignored
+  and reported.
+- `model` can be a Claude model ID, `opus`, `sonnet`, `haiku` or `fable`. Any other
+  name runs on the default model. In a list, only the first name counts.
+
+## The log
+
+Each run writes `logs/<run>.jsonl`, one JSON line per step:
+
+| `type` | What it records |
+|---|---|
+| `start` | The agent, its tools, what it did not get, the turn limit and the task |
+| `reply` | The model's text, why it stopped, and the tokens |
+| `tool_call` | The tool and its input |
+| `tool_result` | Whether it worked, and the result or the error |
+| `end` | Why the run stopped, and all tokens together |
+
+A run ends with `final_answer`, `turn_limit`, `interrupted`, `error`, or the
+model's own reason, such as `max_tokens` or `refusal`.
+
+## Limits
+
+- The log keeps file contents in full. Do not put secrets in a workspace.
+- The workspace check covers `..` and symlinks, not hard links, nor another program
+  that swaps files during a run. It is a fence, not a sandbox.
+- The tools read UTF-8 text files up to 100 kB. They cannot list, create or delete
+  files, so name the files in the task.
+- On the last turn the tools still run, but the model does not see the results.
+- There is a turn limit, but no spending limit.
+- One agent, one task and one vendor. For another vendor, write a function like
+  `ask_claude` and pass it to `run_agent`.
