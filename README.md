@@ -26,7 +26,8 @@ exported key too, and would then use it instead of your subscription.
 Claude Opus 5.6 and the limit is 10 turns. Claude Opus 5.6 needs 30-day data
 retention.
 
-`--logs <folder>` writes the log somewhere else than `logs/`.
+`--logs <folder>` writes the log somewhere else than the usual folder, which is
+[outside this repository](#where-it-keeps-things).
 
 | Exit code | Meaning |
 |---|---|
@@ -85,7 +86,7 @@ prompt. Files for Claude Code and for GitHub Copilot both work.
 
 ## The log
 
-Each run writes `logs/<run>.jsonl`, one JSON line per step:
+Each run writes `<run>.jsonl` in the folder for logs, one JSON line per step:
 
 | `type` | What it records |
 |---|---|
@@ -97,6 +98,22 @@ Each run writes `logs/<run>.jsonl`, one JSON line per step:
 
 A run ends with `final_answer`, `turn_limit`, `interrupted`, `error`, or the
 model's own reason, such as `max_tokens` or `refusal`.
+
+## Where it keeps things
+
+Outside this repository, in `~/.bibliotheca/homunculus`, so that a new clone or a cleaned
+checkout loses nothing:
+
+| Folder | What |
+|---|---|
+| `logs/` | The log of every run |
+
+Set `HOMUNCULUS_HOME` to use another folder. Nothing there is in git. To have it on another
+computer too, keep `~/.bibliotheca` in a private repository or in a folder that is synced:
+it holds what agents read and wrote, so it does not belong in a public place.
+
+A `logs/` folder inside this repository is from an older version. It is no longer
+written to, and git still ignores it.
 
 ## Limits
 
