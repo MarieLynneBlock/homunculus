@@ -370,5 +370,38 @@ class HomeFolder(unittest.TestCase):
         self.assertFalse(usual.resolve().is_relative_to(book), "a new clone would lose it")
 
 
+class SharedAgentFiles(unittest.TestCase):
+    """The same files, with the same expectations, are in every book that reads agent files."""
+
+    FOLDER = Path(__file__).resolve().parent / "agent-files"
+    EXPECTED = json.loads((FOLDER / "expected.json").read_text(encoding="utf-8"))
+
+    def test_every_file_has_an_expectation(self):
+        files = {path.name for path in self.FOLDER.iterdir()} - {"expected.json"}
+        self.assertEqual(files, set(self.EXPECTED["files"]))
+
+    def test_an_agent_never_gets_more_than_its_file_gives(self):
+        for name, expected in self.EXPECTED["files"].items():
+            with self.subTest(name):
+                if not expected["reads"]:
+                    with self.assertRaises((AgentFileError, UnicodeDecodeError)):
+                        load_agent(self.FOLDER / name)
+                    continue
+                agent = load_agent(self.FOLDER / name)
+                self.assertEqual(expected["tools"] is not None, agent.lists_tools)
+                if "edit_file" in agent.tools:
+                    self.assertTrue(expected["edit"], "it can edit, and its file does not say so")
+                elif expected["edit"]:
+                    # Homunculus supports less than Claude Code or Copilot. It must say so.
+                    self.assertTrue(agent.unsupported or not agent.lists_tools)
+
+    def test_the_names_of_the_tools_are_among_the_shared_ones(self):
+        names = self.EXPECTED["names"]
+        for name, tool in homunculus.TOOL_NAMES.items():
+            with self.subTest(name):
+                self.assertIn(name, names["edit" if tool == "edit_file" else "read"])
+                self.assertNotIn(name, names["shell"])
+
+
 if __name__ == "__main__":
     unittest.main()
