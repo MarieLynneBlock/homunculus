@@ -89,6 +89,11 @@ class LoopTest(TempFolder):
         )
         self.assertEqual([line["step"] for line in self.log], list(range(1, 10)))
         self.assertEqual(self.log[0]["format"], "homunculus-log-1")
+        self.assertEqual(self.log[0]["runner"], "homunculus")
+        self.assertRegex(self.log[0]["revision"], "^sha256:[0-9a-f]{64}$")
+        self.assertEqual(self.log[0]["revision"], homunculus.revision())
+        self.assertEqual([line["settings"] for line in self.log if line["type"] == "reply"],
+                         [{}] * 3)
         self.assertEqual(self.results()[0]["content"], "The kettel is on.\n")
         self.assertEqual(self.log[5]["input"], edit)
         self.assertEqual(self.log[-1]["reason"], "final_answer")
