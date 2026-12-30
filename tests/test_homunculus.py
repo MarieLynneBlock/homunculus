@@ -88,6 +88,7 @@ class LoopTest(TempFolder):
             + ["reply", "tool_call", "tool_result", "reply", "end"],
         )
         self.assertEqual([line["step"] for line in self.log], list(range(1, 10)))
+        self.assertEqual(self.log[0]["format"], "homunculus-log-1")
         self.assertEqual(self.results()[0]["content"], "The kettel is on.\n")
         self.assertEqual(self.log[5]["input"], edit)
         self.assertEqual(self.log[-1]["reason"], "final_answer")

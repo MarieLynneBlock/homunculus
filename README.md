@@ -59,7 +59,7 @@ Each run writes `logs/<run>.jsonl`, one JSON line per step:
 
 | `type` | What it records |
 |---|---|
-| `start` | The agent, its tools, what it did not get, the turn limit and the task |
+| `start` | The name of this form of log, `homunculus-log-1`. Then the agent, its tools, what it did not get, the turn limit and the task |
 | `reply` | The model's text, why it stopped, and the tokens |
 | `tool_call` | The tool and its input |
 | `tool_result` | Whether it worked, and the result or the error |

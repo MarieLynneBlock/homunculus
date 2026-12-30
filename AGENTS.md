@@ -15,6 +15,8 @@ is one file, in the order in which a run happens.
 - Both tools stay inside the workspace, also through `..` and symlinks. A change
   to `find_file` needs a test that tries to escape.
 - A failed tool call goes back to the model. It never stops the run.
+- Other tools read the log. A change to the fields that the README lists needs a new
+  `format` name in the `start` line.
 - Only `ask_claude` knows the Claude API. The loop, the tools and the log do not.
 - Look up API details and model names in the current documentation. Do not rely
   on memory.
