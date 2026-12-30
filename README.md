@@ -59,8 +59,8 @@ Each run writes `logs/<run>.jsonl`, one JSON line per step:
 
 | `type` | What it records |
 |---|---|
-| `start` | The name of this form of log, `homunculus-log-1`. Then the agent, its tools, what it did not get, the turn limit and the task |
-| `reply` | The model's text, why it stopped, and the tokens |
+| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit and the task |
+| `reply` | The model that answered, its text, why it stopped, the tokens, and the `settings` that were sent besides the messages |
 | `tool_call` | The tool and its input |
 | `tool_result` | Whether it worked, and the result or the error |
 | `end` | Why the run stopped, and all tokens together |
