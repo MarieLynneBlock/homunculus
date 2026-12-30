@@ -16,6 +16,9 @@ is one file, in the order in which a run happens.
   supported; do not replace it with something close.
 - Both tools stay inside the workspace, also through `..` and symlinks. A change
   to `find_file` needs a test that tries to escape.
+- `tests/agent-files` is a copy that other books have too. Change a file or an
+  expectation there only together with the other copies, and add a file for every new
+  way to write an agent file. A new name for a tool goes into `expected.json` first.
 - A failed tool call goes back to the model. It never stops the run.
 - Other tools read the log. Taking away a field that the README lists, or changing what
   it means, needs a new `format` name in the `start` line. A new field does not.

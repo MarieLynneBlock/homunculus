@@ -81,6 +81,8 @@ prompt. Files for Claude Code and for GitHub Copilot both work.
   Nor is an entry with a limit, such as `Read(docs/**)`.
 - `model`, `maxTurns` and `disallowedTools` work too. Other settings are ignored
   and reported.
+- A setting that is there twice is refused, because YAML would keep the last one without
+  a word.
 - `model` can be a Claude model ID, `opus`, `sonnet`, `haiku` or `fable`. Any other
   name runs on the default model. In a list, only the first name counts.
 
