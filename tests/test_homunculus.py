@@ -357,5 +357,18 @@ class CommandLineTest(TempFolder):
                 self.assertFalse((self.root / "logs").exists())
 
 
+class HomeFolder(unittest.TestCase):
+    def test_what_is_produced_is_kept_outside_the_repository(self):
+        book = Path(homunculus.__file__).resolve().parent
+        with mock.patch.dict(os.environ):
+            os.environ.pop("HOMUNCULUS_HOME", None)
+            usual = homunculus.home()
+            os.environ["HOMUNCULUS_HOME"] = "~/elsewhere"
+            other = homunculus.home()
+        self.assertEqual(Path.home() / ".bibliotheca" / "homunculus", usual)
+        self.assertEqual(Path.home() / "elsewhere", other)
+        self.assertFalse(usual.resolve().is_relative_to(book), "a new clone would lose it")
+
+
 if __name__ == "__main__":
     unittest.main()

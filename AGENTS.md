@@ -8,8 +8,10 @@ is one file, in the order in which a run happens.
 - A run with a real model costs money. Ask the user before every one. The tests
   need no key and no network.
 - Never print, log or commit an API key. The key comes from the environment.
-- Do not open or quote `logs/` or `workspace/` unless asked, and never commit
-  them. A log holds everything the agent read.
+- Do not open or quote `~/.bibliotheca/homunculus`, `logs/` or `workspace/` unless
+  asked, and never commit them. A log holds everything the agent read.
+- Logs go to the home folder, outside this repository. Never make a folder inside the
+  repository the default again: a new clone would lose it.
 - An agent never gets a tool that its file does not list. Report what is not
   supported; do not replace it with something close.
 - Both tools stay inside the workspace, also through `..` and symlinks. A change
