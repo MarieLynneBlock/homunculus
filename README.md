@@ -26,13 +26,19 @@ exported key too, and would then use it instead of your subscription.
 Claude Opus 5.6 and the limit is 10 turns. Claude Opus 5.6 needs 30-day data
 retention.
 
+`--budget <tokens>` stops the run when it has used that many tokens: input, output and
+both kinds of cache, added up. Without it there is no such limit. Homunculus knows no
+prices, so the budget is in tokens and not in money. It only learns what a reply used
+when the reply is there, so a run can pass its budget by one reply. The tools of that
+reply do not run.
+
 `--logs <folder>` writes the log somewhere else than the usual folder, which is
 [outside this repository](#where-it-keeps-things).
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The agent finished with an answer |
-| 2 | It did not: it ran out of turns, stopped for another reason, or the run could not start |
+| 2 | It did not: it ran out of turns or budget, stopped for another reason, or the run could not start |
 
 There is no exit code 1. In the other tools of the loop that means "done, and something
 was found", and Homunculus does not judge.
@@ -92,13 +98,13 @@ Each run writes `<run>.jsonl` in the folder for logs, one JSON line per step:
 
 | `type` | What it records |
 |---|---|
-| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit and the task |
+| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit, the `budget` in tokens if there is one, and the task |
 | `reply` | The model that answered, its text, why it stopped, the tokens, and the `settings` that were sent besides the messages |
 | `tool_call` | The tool and its input |
 | `tool_result` | Whether it worked, and the result or the error |
 | `end` | Why the run stopped, and all tokens together |
 
-A run ends with `final_answer`, `turn_limit`, `interrupted`, `error`, or the
+A run ends with `final_answer`, `turn_limit`, `budget`, `interrupted`, `error`, or the
 model's own reason, such as `max_tokens` or `refusal`.
 
 ## Where it keeps things
@@ -125,6 +131,8 @@ written to, and git still ignores it.
 - The tools read UTF-8 text files up to 100 kB. They cannot list, create or delete
   files, so name the files in the task.
 - On the last turn the tools still run, but the model does not see the results.
-- There is a turn limit, but no spending limit.
+- The budget counts tokens, not money, and a cached token counts as much as any other.
+  It is checked after each reply, so the last reply can go over it. Without `--budget`
+  only the turn limit stops a run.
 - One agent, one task and one vendor. For another vendor, write a function like
   `ask_claude` and pass it to `run_agent`.

@@ -137,6 +137,28 @@ class LoopTest(TempFolder):
         self.assertEqual(len(self.model.seen), 2)
         self.assertEqual(self.log[-1]["reason"], "turn_limit")
 
+    def test_the_budget_stops_the_run_before_the_tools_of_that_reply(self):
+        edit = calls(("edit_file", {"path": "note.md", "old_text": "kettel", "new_text": "kettle"}))
+        spent = sum(edit.tokens.values())
+        self.assertGreater(spent, 0)
+        result = self.run_script(edit, edit, edit, budget=spent)
+        self.assertEqual((result.reason, result.turns), ("budget", 1))
+        self.assertEqual(len(self.model.seen), 1)
+        self.assertEqual(self.note.read_text(), "The kettel is on.\n")
+        self.assertEqual((self.log[0]["budget"], self.log[-1]["reason"]), (spent, "budget"))
+
+    def test_a_budget_that_is_not_used_up_changes_nothing(self):
+        read = calls(("read_file", {"path": "note.md"}))
+        spent = sum(read.tokens.values()) + sum(answer("Done.").tokens.values())
+        result = self.run_script(read, answer("Done."), budget=spent + 1)
+        self.assertEqual((result.reason, result.turns), ("final_answer", 2))
+        self.run_script(answer("Done."))
+        self.assertIsNone(self.log[0]["budget"])
+
+    def test_an_answer_that_uses_up_the_budget_is_still_an_answer(self):
+        result = self.run_script(answer("Done."), budget=1)
+        self.assertEqual(result.reason, "final_answer")
+
     def test_other_reasons_to_stop(self):
         self.assertEqual(self.run_script(answer("", "refusal")).reason, "refusal")
         self.assertEqual(self.run_script(KeyboardInterrupt()).reason, "interrupted")
@@ -341,6 +363,17 @@ class CommandLineTest(TempFolder):
                 self.assertEqual("homunculus-result-1", report["format"])
                 self.assertTrue(Path(report["log"]).is_file())
                 self.assertIsNone(report["problem"])
+
+    def test_a_run_that_used_up_its_budget_is_not_done(self):
+        read = calls(("read_file", {"path": "note.md"}))
+        code, output, errors = self.run_agent_file("--json", "--budget", "15", script=[read, read])
+        report = json.loads(output)
+        self.assertEqual((2, "not_done", "budget", 1),
+                         (code, report["result"], report["reason"], report["turns"]))
+        self.assertEqual(self.FIELDS, set(report))
+        code, output, errors = self.run_agent_file("--json", "--budget", "0")
+        self.assertEqual((2, "problem"), (code, json.loads(output)["result"]))
+        self.assertIn("--budget must be above 0", errors)
 
     def test_a_run_that_cannot_start_is_a_problem_in_the_result_too(self):
         for arguments in [("missing.md", "Fix it.", "--workspace", self.workspace),
