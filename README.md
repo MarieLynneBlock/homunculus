@@ -26,6 +26,36 @@ exported key too, and would then use it instead of your subscription.
 Claude Opus 5.6 and the limit is 10 turns. Claude Opus 5.6 needs 30-day data
 retention.
 
+`--logs <folder>` writes the log somewhere else than `logs/`.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The agent finished with an answer |
+| 2 | It did not: it ran out of turns, stopped for another reason, or the run could not start |
+
+There is no exit code 1. In the other tools of the loop that means "done, and something
+was found", and Homunculus does not judge.
+
+Add `--json` for a result that another tool can read. It replaces the answer on the
+standard output, and every field is always there:
+
+```json
+{
+  "format": "homunculus-result-1",
+  "result": "done",
+  "reason": "final_answer",
+  "text": "The three typos are fixed.",
+  "turns": 4,
+  "tokens": {"input": 5200, "output": 310, "cache_read": 0, "cache_write": 0},
+  "model": "claude-opus-5-6",
+  "log": "/path/to/logs/20261230-101500-ab12.jsonl",
+  "problem": null
+}
+```
+
+`result` is `done`, `not_done` or `problem`. `reason` is why the run stopped, as in the
+log. The example above is made up to show the form.
+
 The tests are free. They need no key, and no network once uv has installed the
 packages:
 
