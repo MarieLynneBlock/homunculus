@@ -20,6 +20,8 @@ is one file, in the order in which a run happens.
 - The log says what ran: the revision of this file, the tools, the model of each reply
   and the settings that were sent. A new setting that shapes the answer goes into
   `settings`.
+- Exit codes: 0 when the agent finished, 2 when it did not or the run could not start.
+  The JSON result says the same. A change to its fields needs a new `format` name.
 - Only `ask_claude` knows the Claude API. The loop, the tools and the log do not.
 - Look up API details and model names in the current documentation. Do not rely
   on memory.

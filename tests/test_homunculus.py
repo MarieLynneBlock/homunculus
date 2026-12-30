@@ -1,6 +1,8 @@
 """Tests with a scripted fake model: no network, no key, no cost."""
 
+import contextlib
 import functools
+import io
 import json
 import os
 import sys
@@ -303,6 +305,56 @@ class ClaudeTest(TempFolder):
         self.assertEqual(result.reason, "error")
         self.assertIn("AuthenticationError", self.log_text)
         self.assertNotIn(self.KEY, self.log_text)
+
+
+class CommandLineTest(TempFolder):
+    FIELDS = {"format", "result", "reason", "text", "turns", "tokens", "model", "log", "problem"}
+
+    def run_main(self, *arguments, script=()):
+        output, errors = io.StringIO(), io.StringIO()
+        with (contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors),
+              mock.patch.object(homunculus, "ask_claude", FakeModel(*script))):
+            code = homunculus.main([str(argument) for argument in arguments])
+        return code, output.getvalue(), errors.getvalue()
+
+    def run_agent_file(self, *extra, script=()):
+        return self.run_main(BOOK / "agents" / "proofreader.md", "Fix it.", "--workspace",
+                             self.workspace, "--logs", self.root / "logs", *extra, script=script)
+
+    def test_an_answer_is_printed_and_the_log_goes_where_it_is_told(self):
+        code, output, errors = self.run_agent_file(script=[answer("All fixed.")])
+        self.assertEqual((0, "All fixed.\n"), (code, output))
+        log = next((self.root / "logs").iterdir())
+        self.assertIn(f"Log: {log.resolve()}", errors)
+
+    def test_the_json_result_says_the_same_as_the_exit_code(self):
+        cases = [(0, "done", "final_answer", [answer("All fixed.")]),
+                 (2, "not_done", "max_tokens", [answer("Half", stop="max_tokens")]),
+                 (2, "not_done", "error", [RuntimeError("no connection")])]
+        for code, result, reason, script in cases:
+            with self.subTest(reason):
+                found, output, _ = self.run_agent_file("--json", script=script)
+                report = json.loads(output)
+                self.assertEqual((code, result, reason),
+                                 (found, report["result"], report["reason"]))
+                self.assertEqual(self.FIELDS, set(report))
+                self.assertEqual("homunculus-result-1", report["format"])
+                self.assertTrue(Path(report["log"]).is_file())
+                self.assertIsNone(report["problem"])
+
+    def test_a_run_that_cannot_start_is_a_problem_in_the_result_too(self):
+        for arguments in [("missing.md", "Fix it.", "--workspace", self.workspace),
+                          (BOOK / "agents" / "proofreader.md", "Fix it.", "--workspace",
+                           self.root / "nowhere"),
+                          (BOOK / "agents" / "proofreader.md", "Fix it.", "--workspace",
+                           self.workspace, "--logs", self.workspace / "logs")]:
+            with self.subTest(arguments):
+                code, output, errors = self.run_main(*arguments, "--json")
+                report = json.loads(output)
+                self.assertEqual((2, "problem"), (code, report["result"]))
+                self.assertEqual(self.FIELDS, set(report))
+                self.assertIn(report["problem"], errors)
+                self.assertFalse((self.root / "logs").exists())
 
 
 if __name__ == "__main__":
