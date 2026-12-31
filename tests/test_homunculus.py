@@ -159,6 +159,14 @@ class LoopTest(TempFolder):
         result = self.run_script(answer("Done."), budget=1)
         self.assertEqual(result.reason, "final_answer")
 
+    def test_a_line_of_the_log_stays_one_line_for_every_reader(self):
+        """Other tools use splitlines, which also splits at characters that JSON leaves alone."""
+        text = "é one\x85two\u2028three\u2029four\r\n\v\f\x1c\x1d\x1efive"
+        self.note.write_bytes(text.encode())
+        self.run_script(calls(("read_file", {"path": "note.md"})), answer(text))
+        self.assertEqual(self.results()[0]["content"], text)
+        self.assertEqual(self.log[-2]["text"], text)
+
     def test_other_reasons_to_stop(self):
         self.assertEqual(self.run_script(answer("", "refusal")).reason, "refusal")
         self.assertEqual(self.run_script(KeyboardInterrupt()).reason, "interrupted")

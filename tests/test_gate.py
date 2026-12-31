@@ -36,7 +36,7 @@ class GateFolder(TempFolder):
               contextlib.redirect_stderr(self.shown)):
             self.result = run_agent(Agent("test", "Be helpful.", BOTH), "Fix it.",
                                     self.workspace, self.model, log, gate=gate)
-        self.log = [json.loads(line) for line in log.path.read_text().split("\n") if line]
+        self.log = [json.loads(line) for line in log.path.read_text().splitlines()]
         return self.results()
 
 
