@@ -212,8 +212,6 @@ written to, and git still ignores it.
 - The review holds the old files in memory. If the program is killed, nothing is put back,
   but the log still has every edit. A file that you change while the question is there is
   left alone, and named.
-- Do not use `--review` for a run that Lapis judges: when you put the work back, Lapis
-  says that the agent did not do the job.
 - On the last turn the tools still run, but the model does not see the results.
 - The budget counts tokens, not money, and a cached token counts as much as any other.
   It is checked after each reply, so the last reply can go over it. Without `--budget`
