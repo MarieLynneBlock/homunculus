@@ -22,6 +22,8 @@ is one file, in the order in which a run happens.
   Other tools read it that way.
 - The review never loses work without a clear `n`: no answer keeps the changes. It never
   writes over what somebody else changed.
+- In a note, the facts come from code and never from the agent. Its account is always marked
+  as unchecked, for the reader and for the next agent.
 - `tests/agent-files` is a copy that other books have too. Change a file or an
   expectation there only together with the other copies, and add a file for every new
   way to write an agent file. A new name for a tool goes into `expected.json` first.
