@@ -34,13 +34,15 @@ reply do not run.
 
 `--rules <file>` puts a [gate](#the-gate) in front of the tools.
 
+`--review` shows you [all changes at the end](#the-review), to keep or to put back.
+
 `--logs <folder>` writes the log somewhere else than the usual folder, which is
 [outside this repository](#where-it-keeps-things).
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The agent finished with an answer |
-| 2 | It did not: it ran out of turns or budget, stopped for another reason, or the run could not start |
+| 2 | It did not: it ran out of turns or budget, you put its changes back, it stopped for another reason, or the run could not start |
 
 There is no exit code 1. In the other tools of the loop that means "done, and something
 was found", and Homunculus does not judge.
@@ -120,6 +122,22 @@ edit_file:
 
 Without `--rules` there is no gate, and the agent may use its tools on the whole workspace.
 
+## The review
+
+With `--review`, a run ends with one diff of everything the agent changed, and one
+question:
+
+- `y` keeps all of it.
+- `n` puts every file back as it was before the run. The run then ends with `put_back`
+  and exit code 2, because the work is gone.
+
+A run that stopped early is reviewed too, and keeps its own reason. If nothing changed,
+there is no question. Without a terminal, or when you stop the review with Ctrl+C, the
+changes stay and the log says so.
+
+It goes well with `--rules`: allow what is safe, ask about little, and look at the whole
+once.
+
 ## The log
 
 Each run writes `<run>.jsonl` in the folder for logs, one JSON line per step:
@@ -130,9 +148,10 @@ Each run writes `<run>.jsonl` in the folder for logs, one JSON line per step:
 | `reply` | The model that answered, its text, why it stopped, the tokens, and the `settings` that were sent besides the messages |
 | `tool_call` | The tool and its input |
 | `tool_result` | Whether it worked, and the result or the error. With a gate also `gate`: the `decision`, the `rule` behind it, or `null` if no rule named the file, and the `answer` if you were asked: `yes`, `no` or `nobody`. It is not there when the call failed before the gate |
+| `review` | Only with `--review`: your `answer`, which is `keep`, `put_back`, `nobody`, `interrupted`, `error`, or `null` if nothing changed. The files that the run `changed`, and those that are `still_changed` after the review |
 | `end` | Why the run stopped, and all tokens together |
 
-A run ends with `final_answer`, `turn_limit`, `budget`, `interrupted`, `error`, or the
+A run ends with `final_answer`, `turn_limit`, `budget`, `interrupted`, `error`, `put_back`, or the
 model's own reason, such as `max_tokens` or `refusal`.
 
 ## Where it keeps things
@@ -160,6 +179,11 @@ written to, and git still ignores it.
   files, so name the files in the task.
 - The gate judges one call at a time, by its tool and its path. It does not judge what an
   edit says. Something typed before a question appears can count as the answer.
+- The review holds the old files in memory. If the program is killed, nothing is put back,
+  but the log still has every edit. A file that you change while the question is there is
+  left alone, and named.
+- Do not use `--review` for a run that Lapis judges: when you put the work back, Lapis
+  says that the agent did not do the job.
 - On the last turn the tools still run, but the model does not see the results.
 - The budget counts tokens, not money, and a cached token counts as much as any other.
   It is checked after each reply, so the last reply can go over it. Without `--budget`

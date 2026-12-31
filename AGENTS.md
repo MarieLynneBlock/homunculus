@@ -18,7 +18,10 @@ is one file, in the order in which a run happens.
   to `find_file` needs a test that tries to escape.
 - The gate fails closed: what no rule names, what nobody answers and what cannot be read
   is refused. A change to it needs a test that tries to get past it.
-- In the log, a `tool_result` directly follows its `tool_call`. Probatio reads it that way.
+- In the log, a `tool_result` directly follows its `tool_call`, and `end` is the last line.
+  Other tools read it that way.
+- The review never loses work without a clear `n`: no answer keeps the changes. It never
+  writes over what somebody else changed.
 - `tests/agent-files` is a copy that other books have too. Change a file or an
   expectation there only together with the other copies, and add a file for every new
   way to write an agent file. A new name for a tool goes into `expected.json` first.
