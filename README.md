@@ -32,6 +32,8 @@ prices, so the budget is in tokens and not in money. It only learns what a reply
 when the reply is there, so a run can pass its budget by one reply. The tools of that
 reply do not run.
 
+`--rules <file>` puts a [gate](#the-gate) in front of the tools.
+
 `--logs <folder>` writes the log somewhere else than the usual folder, which is
 [outside this repository](#where-it-keeps-things).
 
@@ -92,16 +94,42 @@ prompt. Files for Claude Code and for GitHub Copilot both work.
 - `model` can be a Claude model ID, `opus`, `sonnet`, `haiku` or `fable`. Any other
   name runs on the default model. In a list, only the first name counts.
 
+## The gate
+
+The agent file says which tools an agent has. With `--rules`, a YAML file also says on
+which files it may use them:
+
+```yaml
+read_file:
+  allow: ["*"]
+edit_file:
+  refuse: ["prices/*"]
+  ask: ["README.md"]
+  allow: ["*.md"]
+```
+
+- `refuse` goes before `ask`, and `ask` before `allow`. What no rule names is refused.
+- A path starts at the top of the workspace. `*` also covers the folders below, so
+  `*.md` is every Markdown file and `prices/*` is everything under `prices`.
+- The gate looks at where a path ends up, after `..` and symlinks. Capitals and the way an
+  accent is written make no difference.
+- `ask` shows you the call and waits. Only `y` allows it, and only that one call. Without a
+  terminal nobody can answer, so the call is refused.
+- A refused call goes back to the model as a failed one, and the run goes on.
+- Rules with a mistake in them, or inside the workspace, stop the run before it starts.
+
+Without `--rules` there is no gate, and the agent may use its tools on the whole workspace.
+
 ## The log
 
 Each run writes `<run>.jsonl` in the folder for logs, one JSON line per step:
 
 | `type` | What it records |
 |---|---|
-| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit, the `budget` in tokens if there is one, and the task |
+| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit, the `budget` in tokens if there is one, the `gate` with its `rules` and their `revision` if there is one, and the task |
 | `reply` | The model that answered, its text, why it stopped, the tokens, and the `settings` that were sent besides the messages |
 | `tool_call` | The tool and its input |
-| `tool_result` | Whether it worked, and the result or the error |
+| `tool_result` | Whether it worked, and the result or the error. With a gate also `gate`: the `decision`, the `rule` behind it, or `null` if no rule named the file, and the `answer` if you were asked: `yes`, `no` or `nobody`. It is not there when the call failed before the gate |
 | `end` | Why the run stopped, and all tokens together |
 
 A run ends with `final_answer`, `turn_limit`, `budget`, `interrupted`, `error`, or the
@@ -130,6 +158,8 @@ written to, and git still ignores it.
   that swaps files during a run. It is a fence, not a sandbox.
 - The tools read UTF-8 text files up to 100 kB. They cannot list, create or delete
   files, so name the files in the task.
+- The gate judges one call at a time, by its tool and its path. It does not judge what an
+  edit says. Something typed before a question appears can count as the answer.
 - On the last turn the tools still run, but the model does not see the results.
 - The budget counts tokens, not money, and a cached token counts as much as any other.
   It is checked after each reply, so the last reply can go over it. Without `--budget`
