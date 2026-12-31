@@ -36,6 +36,9 @@ reply do not run.
 
 `--review` shows you [all changes at the end](#the-review), to keep or to put back.
 
+`--handover` leaves [a note for the next run](#the-handover), and `--continue <note>` starts
+from one.
+
 `--logs <folder>` writes the log somewhere else than the usual folder, which is
 [outside this repository](#where-it-keeps-things).
 
@@ -138,17 +141,43 @@ changes stay and the log says so.
 It goes well with `--rules`: allow what is safe, ask about little, and look at the whole
 once.
 
+## The handover
+
+With `--handover`, a run leaves a note in the folder for notes. The next run starts from
+it, with `--continue` in place of the task:
+
+```sh
+uv run --env-file .env homunculus.py agents/proofreader.md "Do the task in TASK.md" --workspace workspace --handover
+uv run --env-file .env homunculus.py agents/proofreader.md --workspace workspace --continue <note>
+```
+
+The note is a Markdown file. You can read it, and correct it before you go on.
+
+- **The facts**, at the top, come from Homunculus: the task, the run and the one before it,
+  why it stopped, the review, and the files changed so far with a fingerprint of each.
+- **The account**, below them, is what the agent says is done and left. Nobody checked it,
+  and the next agent is told so.
+
+If the run finished, its answer is the account. If it ran out of turns or budget, it gets
+one more question. None of its tools run after that, but the reply costs tokens, also when
+the budget is gone. After an error or Ctrl+C there are only facts.
+
+A continued run is a new run, with an id of its own. Its options are its own too: give
+`--rules`, `--review`, `--budget` and `--handover` again if you want them. You and the agent
+are told which files are not as the last run left them.
+
 ## The log
 
 Each run writes `<run>.jsonl` in the folder for logs, one JSON line per step:
 
 | `type` | What it records |
 |---|---|
-| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit, the `budget` in tokens if there is one, the `gate` with its `rules` and their `revision` if there is one, and the task |
-| `reply` | The model that answered, its text, why it stopped, the tokens, and the `settings` that were sent besides the messages |
+| `start` | The name of this form of log, `homunculus-log-1`. The `runner` and its `revision`: a fingerprint of `homunculus.py`, so that two runs can be told to come from the same loop. Then the agent, its tools, what it did not get, the turn limit, the `budget` in tokens if there is one, the `gate` with its `rules` and their `revision` if there is one, and the task. For a run that goes on from a note, also the run it `continues` and the `message` it began with |
+| `reply` | The model that answered, its text, why it stopped, the tokens, and the `settings` that were sent besides the messages. The question for a handover has the `purpose` `handover` |
 | `tool_call` | The tool and its input |
 | `tool_result` | Whether it worked, and the result or the error. With a gate also `gate`: the `decision`, the `rule` behind it, or `null` if no rule named the file, and the `answer` if you were asked: `yes`, `no` or `nobody`. It is not there when the call failed before the gate |
 | `review` | Only with `--review`: your `answer`, which is `keep`, `put_back`, `nobody`, `interrupted`, `error`, or `null` if nothing changed. The files that the run `changed`, and those that are `still_changed` after the review |
+| `handover` | Only with `--handover`: where the `note` is, and the `problem` if something went wrong with it |
 | `end` | Why the run stopped, and all tokens together |
 
 A run ends with `final_answer`, `turn_limit`, `budget`, `interrupted`, `error`, `put_back`, or the
@@ -162,6 +191,7 @@ checkout loses nothing:
 | Folder | What |
 |---|---|
 | `logs/` | The log of every run |
+| `notes/` | The notes of runs with `--handover` |
 
 Set `HOMUNCULUS_HOME` to use another folder. Nothing there is in git. To have it on another
 computer too, keep `~/.bibliotheca` in a private repository or in a folder that is synced:
